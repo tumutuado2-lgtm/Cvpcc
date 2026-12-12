@@ -1,0 +1,2054 @@
+# ============================================================
+#  Shiro - otimizador v2.0  (77 otimizacoes)
+#  Cole este arquivo em:  .github/workflows/shiro.yml
+#  Depois va em Actions > "Shiro - otimizador (APK)" > Run workflow
+#  O APK aparece em Releases (ou em Artifacts) no fim do build.
+# ============================================================
+name: Shiro - otimizador (APK)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Gerar projeto Android (Shiro)
+        run: |
+          set -e
+          sudo apt-get update -y >/dev/null
+          sudo apt-get install -y imagemagick >/dev/null
+          IM=$(command -v magick || command -v convert)
+
+          mkdir -p shiro-app && cd shiro-app
+          mkdir -p app/src/main/java/com/shiro/otimizador
+          mkdir -p app/src/main/res/values app/src/main/res/drawable-nodpi
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p app/src/main/res/mipmap-$d; done
+
+          # ---------- LOGO (foto 1:1) ----------
+          base64 -d > logo.jpg <<'B64'
+          /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4M
+          DQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgY
+          GBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAIAAgADASIA
+          AhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQA
+          AAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3
+          ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWm
+          p6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEA
+          AwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSEx
+          BhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElK
+          U1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3
+          uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5dDkZ
+          x60ocscGmjgUvetDEgi/4/Hqx5jVBDzM7d84qwMZOaLBcglfe4j71Gw/eKnpSxfvbxj6Uo+a/IPI
+          AqrCuSynbAfpTbVmVM+tNuWO1EHdgD9KmjXAwOgoEWV+4PpVa95VE9TVhSdwzVS4JN7Go6Af1qii
+          2vAVfQU6kA6HvilpdSugmdiE46CvUfhnamPQ5Lrs7V5TcsVtWK9TgfjXuPgu0Nn4KtU27WZSzZ9a
+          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
+          B64
+          $IM logo.jpg -resize 512x512 app/src/main/res/drawable-nodpi/logo.png
+          $IM logo.jpg -resize 48x48   app/src/main/res/mipmap-mdpi/ic_launcher.png
+          $IM logo.jpg -resize 72x72   app/src/main/res/mipmap-hdpi/ic_launcher.png
+          $IM logo.jpg -resize 96x96   app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          $IM logo.jpg -resize 144x144 app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          $IM logo.jpg -resize 192x192 app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+          # ---------- ASSINATURA FIXA (atualiza sem desinstalar) ----------
+          base64 -d > shiro.p12 <<'KEY'
+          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
+          KEY
+          if ! keytool -list -keystore shiro.p12 -storetype PKCS12 -storepass shiro123 >/dev/null 2>&1; then
+            rm -f shiro.p12
+            keytool -genkeypair -keystore shiro.p12 -storetype PKCS12 -storepass shiro123 -keypass shiro123 \
+              -alias shiro -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Shiro, O=Shiro"
+          fi
+
+          # ---------- GRADLE ----------
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "Shiro"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.5.0' apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.shiro.otimizador'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.shiro.otimizador"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 2
+                  versionName "2.0"
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              signingConfigs {
+                  shiro {
+                      storeFile file("${rootDir}/shiro.p12")
+                      storePassword "shiro123"
+                      keyAlias "shiro"
+                      keyPassword "shiro123"
+                      storeType "pkcs12"
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.shiro
+                  }
+              }
+          }
+          EOF
+
+          # ---------- MANIFEST / RES ----------
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
+              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+              <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+              <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+              <application
+                  android:label="@string/app_name"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:allowBackup="false"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:windowSoftInputMode="stateHidden|adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".AutoCleanJob"
+                      android:exported="false"
+                      android:permission="android.permission.BIND_JOB_SERVICE"/>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Shiro - otimizador</string>
+          </resources>
+          EOF
+
+          # ---------- CODIGO DO APP ----------
+          cat > app/src/main/java/com/shiro/otimizador/Cleaner.java <<'EOF'
+          package com.shiro.otimizador;
+
+          import android.app.ActivityManager;
+          import android.content.Context;
+          import android.content.pm.ApplicationInfo;
+          import android.content.pm.PackageManager;
+
+          import java.io.File;
+          import java.util.List;
+
+          public class Cleaner {
+
+              static boolean isProtected(String pkg) {
+                  return pkg.equals("android")
+                      || pkg.startsWith("com.android.")
+                      || pkg.startsWith("com.google.android.gms")
+                      || pkg.startsWith("com.google.android.gsf")
+                      || pkg.contains("inputmethod")
+                      || pkg.contains("launcher")
+                      || pkg.contains("keyboard")
+                      || pkg.contains("systemui");
+              }
+
+              static int killBackground(Context ctx) {
+                  ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+                  PackageManager pm = ctx.getPackageManager();
+                  List<ApplicationInfo> apps = pm.getInstalledApplications(0);
+                  int n = 0;
+                  for (ApplicationInfo ai : apps) {
+                      if (ai.packageName.equals(ctx.getPackageName())) continue;
+                      boolean system = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+                      boolean updated = (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+                      if (system && !updated) continue;
+                      if (isProtected(ai.packageName)) continue;
+                      try {
+                          am.killBackgroundProcesses(ai.packageName);
+                          n++;
+                      } catch (Exception ignored) { }
+                  }
+                  return n;
+              }
+
+              static long deleteRec(File f) {
+                  if (f == null || !f.exists()) return 0;
+                  long size = 0;
+                  if (f.isDirectory()) {
+                      File[] list = f.listFiles();
+                      if (list != null) {
+                          for (File c : list) size += deleteRec(c);
+                      }
+                  } else {
+                      size = f.length();
+                  }
+                  f.delete();
+                  return size;
+              }
+
+              static long clearTemp(Context ctx) {
+                  long freed = 0;
+                  File[] dirs = new File[]{ ctx.getCacheDir(), ctx.getExternalCacheDir() };
+                  for (File d : dirs) {
+                      if (d == null || !d.exists()) continue;
+                      File[] list = d.listFiles();
+                      if (list != null) {
+                          for (File c : list) freed += deleteRec(c);
+                      }
+                  }
+                  return freed;
+              }
+
+              static long availRam(Context ctx) {
+                  ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+                  ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                  am.getMemoryInfo(mi);
+                  return mi.availMem;
+              }
+
+              static String fmt(long bytes) {
+                  if (bytes >= 1024L * 1024 * 1024) return String.format("%.1f GB", bytes / 1073741824.0);
+                  if (bytes >= 1024L * 1024) return String.format("%.0f MB", bytes / 1048576.0);
+                  return String.format("%.0f KB", bytes / 1024.0);
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/shiro/otimizador/AutoCleanJob.java <<'EOF'
+          package com.shiro.otimizador;
+
+          import android.app.job.JobParameters;
+          import android.app.job.JobService;
+
+          public class AutoCleanJob extends JobService {
+
+              @Override
+              public boolean onStartJob(JobParameters params) {
+                  Cleaner.killBackground(this);
+                  Cleaner.clearTemp(this);
+                  return false;
+              }
+
+              @Override
+              public boolean onStopJob(JobParameters params) {
+                  return false;
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/shiro/otimizador/MainActivity.java <<'EOF'
+          package com.shiro.otimizador;
+
+          import android.app.Activity;
+          import android.app.ActivityManager;
+          import android.app.AlertDialog;
+          import android.app.job.JobInfo;
+          import android.app.job.JobScheduler;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.ComponentName;
+          import android.content.ContentResolver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.pm.ApplicationInfo;
+          import android.content.res.ColorStateList;
+          import android.graphics.Outline;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.ClipDrawable;
+          import android.graphics.drawable.Drawable;
+          import android.graphics.drawable.GradientDrawable;
+          import android.graphics.drawable.LayerDrawable;
+          import android.graphics.drawable.RippleDrawable;
+          import android.net.Uri;
+          import android.os.BatteryManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.PowerManager;
+          import android.os.StatFs;
+          import android.provider.Settings;
+          import android.text.Editable;
+          import android.text.TextWatcher;
+          import android.view.Choreographer;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.ViewOutlineProvider;
+          import android.widget.EditText;
+          import android.widget.HorizontalScrollView;
+          import android.widget.ImageView;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.ScrollView;
+          import android.widget.TextView;
+          import android.widget.Toast;
+
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.Random;
+
+          public class MainActivity extends Activity {
+
+              // ---------------- cores e constantes ----------------
+              static final int BG = 0xFF0E0E14;
+              static final int CARD = 0xFF181822;
+              static final int LINE = 0xFF2A2A38;
+              static final int ACCENT = 0xFFE53950;
+              static final int TXT = 0xFFFFFFFF;
+              static final int SUB = 0xFF9A9AAE;
+              static final int GREEN = 0xFF2ECC71;
+              static final int RED = 0xFFFF6B6B;
+              static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
+              static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
+
+              static final int K_ACT = 0;
+              static final int K_SET = 1;
+              static final int K_ADB = 2;
+              static final int K_PERM = 3;
+              static final int JOB_AUTO = 4242;
+
+              static final String[] CATS = {
+                  "⚡ Turbo", "🧹 Limpeza", "🚀 Fluidez", "🔋 Bateria",
+                  "📶 Rede", "📱 Apps", "⚙️ Sistema", "📊 Testes"
+              };
+              static final int[] CAT_COLORS = {
+                  0xFFE53950, 0xFF2ECC71, 0xFF9B59B6, 0xFFF1C40F,
+                  0xFF3498DB, 0xFFE67E22, 0xFF1ABC9C, 0xFFFF6B9D
+              };
+
+              static volatile double sink;
+
+              static class Opt {
+                  final int cat;
+                  final String emoji;
+                  final String title;
+                  final String desc;
+                  final int kind;
+                  final Runnable run;
+
+                  Opt(int cat, String emoji, String title, String desc, int kind, Runnable run) {
+                      this.cat = cat;
+                      this.emoji = emoji;
+                      this.title = title;
+                      this.desc = desc;
+                      this.kind = kind;
+                      this.run = run;
+                  }
+              }
+
+              final List<Opt> opts = new ArrayList<>();
+              final Handler handler = new Handler(Looper.getMainLooper());
+              int selCat = -1;
+              String query = "";
+
+              LinearLayout root, listBox, chipRow;
+              EditText search;
+              TextView tvRam, tvStorage, tvScore, tvPermAdb, tvPermSys;
+              ProgressBar pbRam, pbStorage;
+
+              // ---------------- ciclo de vida ----------------
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  getWindow().setStatusBarColor(BG);
+                  getWindow().setNavigationBarColor(BG);
+                  buildOptions();
+
+                  ScrollView sv = new ScrollView(this);
+                  sv.setBackgroundColor(BG);
+                  sv.setFillViewport(true);
+                  root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setPadding(dp(14), dp(22), dp(14), dp(32));
+                  root.setFocusable(true);
+                  root.setFocusableInTouchMode(true);
+                  sv.addView(root);
+
+                  buildHeader();
+                  buildStatus();
+                  buildPermRow();
+                  buildMainButton();
+                  buildSearch();
+                  buildChips();
+
+                  listBox = new LinearLayout(this);
+                  listBox.setOrientation(LinearLayout.VERTICAL);
+                  root.addView(listBox, lp(MATCH, WRAP, 4));
+                  renderList();
+
+                  TextView foot = text("Shiro - otimizador v2.0", 11, SUB, false);
+                  foot.setGravity(Gravity.CENTER);
+                  root.addView(foot, lp(MATCH, WRAP, 28));
+
+                  setContentView(sv);
+                  root.requestFocus();
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  updateStatus();
+              }
+
+              // ---------------- lista de opções (77) ----------------
+
+              void add(int cat, String emoji, String title, String desc, int kind, Runnable run) {
+                  opts.add(new Opt(cat, emoji, title, desc, kind, run));
+              }
+
+              void buildOptions() {
+                  // ===== 0: TURBO =====
+                  add(0, "⚡", "Otimização completa", "RAM, temporários e clipboard de uma vez", K_ACT, this::optimizeAll);
+                  add(0, "🚀", "Modo Turbo", "Limpa tudo e acelera o sistema", K_ACT, this::turboMode);
+                  add(0, "🎮", "Modo Jogo", "Mais RAM livre e sistema ágil", K_ACT, this::gameMode);
+                  add(0, "🔋", "Economia máxima", "Bateria, brilho e tela no mínimo", K_ACT, this::saverMode);
+                  add(0, "↩️", "Modo normal", "Restaura animações, toque e economia", K_ACT, this::normalMode);
+
+                  // ===== 1: LIMPEZA =====
+                  add(1, "💨", "Limpar RAM", "Fecha apps em segundo plano", K_ACT, this::ramOnly);
+                  add(1, "🗑️", "Limpar temporários", "Apaga o cache do Shiro", K_ACT, this::tempOnly);
+                  add(1, "📋", "Limpar clipboard", "Remove o que você copiou", K_ACT, () -> {
+                      clearClipboard();
+                      toast("Área de transferência limpa");
+                  });
+                  add(1, "💾", "Armazenamento", "Veja o que ocupa espaço", K_SET, () -> openSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+                  add(1, "📥", "Downloads", "Apague arquivos grandes baixados", K_SET, () -> openSettings("android.intent.action.VIEW_DOWNLOADS"));
+                  add(1, "📦", "Contar apps", "Quantos apps você tem instalados", K_ACT, this::showApps);
+                  add(1, "⏰", "Auto-limpeza 15 min", "Limpa a RAM sozinho", K_ACT, () -> scheduleAuto(15));
+                  add(1, "⏰", "Auto-limpeza 30 min", "Limpa a RAM sozinho", K_ACT, () -> scheduleAuto(30));
+                  add(1, "⏰", "Auto-limpeza 60 min", "Limpa a RAM sozinho", K_ACT, () -> scheduleAuto(60));
+                  add(1, "⛔", "Parar auto-limpeza", "Desliga a limpeza automática", K_ACT, this::cancelAuto);
+
+                  // ===== 2: FLUIDEZ =====
+                  add(2, "🚀", "Animações 0.5x", "Interface bem mais rápida", K_ADB, () -> setAnim(0.5f));
+                  add(2, "⚡", "Animações OFF", "Sem animações, resposta instantânea", K_ADB, () -> setAnim(0f));
+                  add(2, "🐇", "Animações 0.25x", "Quase instantâneas", K_ADB, () -> setAnim(0.25f));
+                  add(2, "↩️", "Animações 1x", "Volta ao padrão", K_ADB, () -> setAnim(1f));
+                  add(2, "👆", "Toque longo rápido", "Menus abrem em 250 ms", K_ADB, () -> si("long_press_timeout", 250, "Toque longo: 250 ms"));
+                  add(2, "👇", "Toque longo normal", "Volta para 400 ms", K_ADB, () -> si("long_press_timeout", 400, "Toque longo: 400 ms"));
+                  add(2, "📳", "Sem vibração ao tocar", "Menos atraso no toque", K_PERM, () -> sysAction(Settings.System.HAPTIC_FEEDBACK_ENABLED, 0, "Vibração ao tocar desligada"));
+                  add(2, "🔇", "Sem sons de toque", "Menos processamento ao tocar", K_PERM, () -> sysAction(Settings.System.SOUND_EFFECTS_ENABLED, 0, "Sons de toque desligados"));
+                  add(2, "🔊", "Reativar vibração e sons", "Volta ao padrão", K_PERM, this::restoreFeedback);
+                  add(2, "🛠️", "Opções do desenvolvedor", "Ajustes avançados de desempenho", K_SET, () -> openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                  add(2, "🔓", "Ativar modo desenvolvedor", "Libera o menu de desenvolvedor", K_ADB, () -> gi(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1, "Modo desenvolvedor ativado"));
+                  add(2, "📖", "Guia de ajustes dev", "O que mudar para ficar liso", K_ACT, this::showDevGuide);
+                  add(2, "ℹ️", "Número da versão", "Toque 7x para virar desenvolvedor", K_SET, () -> openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS));
+                  add(2, "🏃", "Serviços em execução", "Veja o que usa RAM agora", K_SET, this::openRunning);
+
+                  // ===== 3: BATERIA =====
+                  add(3, "🔋", "Economia de bateria", "Abrir ajustes de economia", K_SET, () -> openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS));
+                  add(3, "🟢", "Ligar economia", "Liga na hora", K_ADB, () -> setPowerSave(true));
+                  add(3, "🔴", "Desligar economia", "Desliga na hora", K_ADB, () -> setPowerSave(false));
+                  add(3, "⚙️", "Otimização por app", "Controle apps que gastam bateria", K_SET, () -> openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                  add(3, "📈", "Uso de bateria", "Veja quem mais consome", K_SET, () -> openSettings(Intent.ACTION_POWER_USAGE_SUMMARY));
+                  add(3, "🔅", "Brilho 30%", "Poupa bateria e esquenta menos", K_PERM, () -> brightnessAction(30));
+                  add(3, "🔆", "Brilho automático", "Ajusta pela luz do ambiente", K_PERM, () -> sysAction(Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC, "Brilho automático ligado"));
+                  add(3, "⏱️", "Tela apaga em 15s", "Menos bateria", K_PERM, () -> sysAction(Settings.System.SCREEN_OFF_TIMEOUT, 15000, "Tela apaga em 15s"));
+                  add(3, "⏲️", "Tela apaga em 30s", "Equilíbrio ideal", K_PERM, () -> sysAction(Settings.System.SCREEN_OFF_TIMEOUT, 30000, "Tela apaga em 30s"));
+                  add(3, "🌙", "Modo escuro e tela", "Escuro poupa bateria em OLED", K_SET, () -> openSettings(Settings.ACTION_DISPLAY_SETTINGS));
+                  add(3, "🔄", "Rotação automática OFF", "Menos sensores ligados", K_PERM, () -> sysAction(Settings.System.ACCELEROMETER_ROTATION, 0, "Rotação automática desligada"));
+
+                  // ===== 4: REDE =====
+                  add(4, "🌐", "DNS Cloudflare", "Navegação mais rápida (1.1.1.1)", K_ADB, () -> setDns("one.one.one.one", "Cloudflare"));
+                  add(4, "🌍", "DNS Google", "Resolução estável (8.8.8.8)", K_ADB, () -> setDns("dns.google", "Google"));
+                  add(4, "🛡️", "DNS AdGuard", "Bloqueia anúncios e rastreadores", K_ADB, () -> setDns("dns.adguard-dns.com", "AdGuard"));
+                  add(4, "🔁", "DNS automático", "Volta ao padrão da operadora", K_ADB, this::dnsAuto);
+                  add(4, "📶", "Wi-Fi", "Prefira a rede de 5 GHz se tiver", K_SET, () -> openSettings(Settings.ACTION_WIFI_SETTINGS));
+                  add(4, "📴", "Reiniciar rede", "Ligue e desligue o modo avião", K_SET, () -> openSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS));
+                  add(4, "📉", "Economia de dados", "Limita dados em segundo plano", K_SET, () -> openSettings("android.settings.DATA_USAGE_SETTINGS"));
+                  add(4, "📡", "Parar buscas em 2º plano", "Wi-Fi e Bluetooth não escaneiam", K_ADB, () -> setScans(false));
+                  add(4, "📡", "Reativar buscas", "Volta ao padrão", K_ADB, () -> setScans(true));
+                  add(4, "🔵", "Bluetooth", "Desligue se não estiver usando", K_SET, () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS));
+                  add(4, "🔄", "Sincronização", "Desative a sincronização automática", K_SET, () -> openSettings(Settings.ACTION_SYNC_SETTINGS));
+                  add(4, "📍", "Localização", "GPS sempre ligado gasta bateria", K_SET, () -> openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                  add(4, "📲", "NFC", "Desligue se não usa", K_SET, () -> openSettings(Settings.ACTION_NFC_SETTINGS));
+
+                  // ===== 5: APPS =====
+                  add(5, "🗂️", "Gerenciar apps", "Desinstale ou desative o que não usa", K_SET, () -> openSettings(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS));
+                  add(5, "⭐", "Apps padrão", "Remova apps duplicados", K_SET, () -> openSettings(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
+                  add(5, "♿", "Acessibilidade", "Desative serviços que não usa", K_SET, () -> openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                  add(5, "🔲", "Apps sobre outros apps", "Remova overlays que pesam", K_SET, () -> openSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                  add(5, "🔔", "Notificações dos apps", "Silencie apps barulhentos", K_SET, () -> openSettings("android.settings.ALL_APPS_NOTIFICATION_SETTINGS", Settings.ACTION_SETTINGS));
+                  add(5, "⬆️", "Atualizar apps", "Abre a Play Store", K_SET, this::openPlayStore);
+                  add(5, "🔐", "Permissões e privacidade", "Revise o que cada app acessa", K_SET, () -> openSettings(Settings.ACTION_PRIVACY_SETTINGS));
+                  add(5, "📊", "Acesso ao uso", "Veja apps com acesso ao uso", K_SET, () -> openSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                  add(5, "🖼️", "Papel de parede estático", "Animado consome RAM e bateria", K_SET, this::openWallpaper);
+
+                  // ===== 6: SISTEMA =====
+                  add(6, "⬆️", "Atualizar sistema", "Atualizações corrigem lag", K_SET, () -> openSettings("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS));
+                  add(6, "🛡️", "Segurança", "Procure vírus e apps suspeitos", K_SET, () -> openSettings(Settings.ACTION_SECURITY_SETTINGS));
+                  add(6, "🕒", "Data e hora", "Deixe automático", K_SET, () -> openSettings(Settings.ACTION_DATE_SETTINGS));
+                  add(6, "⌨️", "Teclado", "Use um teclado leve", K_SET, () -> openSettings(Settings.ACTION_INPUT_METHOD_SETTINGS));
+                  add(6, "🔊", "Som e vibração", "Reduza efeitos sonoros", K_SET, () -> openSettings(Settings.ACTION_SOUND_SETTINGS));
+                  add(6, "🔕", "Não perturbe", "Acesso ao modo foco", K_SET, () -> openSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                  add(6, "🌎", "Idioma", "Remova idiomas extras", K_SET, () -> openSettings(Settings.ACTION_LOCALE_SETTINGS));
+                  add(6, "💡", "Dicas anti-lag", "Passo a passo para ficar liso", K_ACT, this::showTips);
+                  add(6, "ℹ️", "Sobre o Shiro", "O que o app faz e não faz", K_ACT, this::showAbout);
+
+                  // ===== 7: TESTES =====
+                  add(7, "📊", "Informações do aparelho", "Modelo, RAM, bateria e mais", K_ACT, this::showInfo);
+                  add(7, "🔢", "Teste de CPU", "Pontuação de velocidade", K_ACT, this::testCpu);
+                  add(7, "💽", "Teste de armazenamento", "Velocidade de escrita e leitura", K_ACT, this::testStorage);
+                  add(7, "🎞️", "Teste de fluidez", "Mede FPS e frames lentos", K_ACT, this::testFps);
+                  add(7, "🔐", "Status das permissões", "ADB e ajustes do sistema", K_ACT, this::showPermStatus);
+                  add(7, "🔑", "Permitir ajustes do sistema", "Libera brilho, tela e sons", K_SET, this::askWriteSettings);
+              }
+
+              // ---------------- construção da interface ----------------
+
+              void buildHeader() {
+                  LinearLayout row = new LinearLayout(this);
+                  row.setOrientation(LinearLayout.HORIZONTAL);
+                  row.setGravity(Gravity.CENTER_VERTICAL);
+
+                  ImageView iv = new ImageView(this);
+                  iv.setImageResource(R.drawable.logo);
+                  iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  iv.setOutlineProvider(new ViewOutlineProvider() {
+                      @Override
+                      public void getOutline(View v, Outline o) {
+                          o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(18));
+                      }
+                  });
+                  iv.setClipToOutline(true);
+                  row.addView(iv, new LinearLayout.LayoutParams(dp(72), dp(72)));
+
+                  LinearLayout col = new LinearLayout(this);
+                  col.setOrientation(LinearLayout.VERTICAL);
+                  col.setPadding(dp(14), 0, 0, 0);
+                  col.addView(text("Shiro - otimizador", 22, TXT, true));
+                  col.addView(text("Deixe seu celular lisinho • " + opts.size() + " otimizações", 12, SUB, false));
+                  row.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+                  root.addView(row, lp(MATCH, WRAP, 0));
+              }
+
+              void buildStatus() {
+                  LinearLayout c = new LinearLayout(this);
+                  c.setOrientation(LinearLayout.HORIZONTAL);
+                  c.setGravity(Gravity.CENTER_VERTICAL);
+                  c.setPadding(dp(16), dp(14), dp(16), dp(14));
+                  GradientDrawable bg = rect(CARD, 16);
+                  bg.setStroke(dp(1), LINE);
+                  c.setBackground(bg);
+
+                  LinearLayout left = new LinearLayout(this);
+                  left.setOrientation(LinearLayout.VERTICAL);
+                  left.setGravity(Gravity.CENTER);
+                  tvScore = text("--", 34, ACCENT, true);
+                  tvScore.setGravity(Gravity.CENTER);
+                  TextView lbl = text("saúde", 11, SUB, false);
+                  lbl.setGravity(Gravity.CENTER);
+                  left.addView(tvScore);
+                  left.addView(lbl);
+                  c.addView(left, new LinearLayout.LayoutParams(dp(72), WRAP));
+
+                  LinearLayout right = new LinearLayout(this);
+                  right.setOrientation(LinearLayout.VERTICAL);
+                  right.setPadding(dp(12), 0, 0, 0);
+                  tvRam = text("RAM", 12, TXT, true);
+                  pbRam = bar();
+                  tvStorage = text("Armazenamento", 12, TXT, true);
+                  pbStorage = bar();
+                  right.addView(tvRam);
+                  right.addView(pbRam, lp(MATCH, dp(8), 6));
+                  right.addView(tvStorage, lp(WRAP, WRAP, 12));
+                  right.addView(pbStorage, lp(MATCH, dp(8), 6));
+                  c.addView(right, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+                  root.addView(c, lp(MATCH, WRAP, 20));
+              }
+
+              void buildPermRow() {
+                  LinearLayout row = new LinearLayout(this);
+                  row.setOrientation(LinearLayout.HORIZONTAL);
+
+                  tvPermAdb = permChip();
+                  tvPermSys = permChip();
+                  tvPermAdb.setOnClickListener(v -> showPermStatus());
+                  tvPermSys.setOnClickListener(v -> {
+                      if (canWriteSys()) toast("Permissão de ajustes já está ativa ✅");
+                      else askWriteSettings();
+                  });
+
+                  LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, WRAP, 1f);
+                  p1.rightMargin = dp(5);
+                  LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, WRAP, 1f);
+                  p2.leftMargin = dp(5);
+                  row.addView(tvPermAdb, p1);
+                  row.addView(tvPermSys, p2);
+                  root.addView(row, lp(MATCH, WRAP, 10));
+              }
+
+              TextView permChip() {
+                  TextView t = text("", 12, TXT, true);
+                  t.setGravity(Gravity.CENTER);
+                  t.setPadding(dp(10), dp(9), dp(10), dp(9));
+                  pressable(t);
+                  return t;
+              }
+
+              void buildMainButton() {
+                  TextView t = text("⚡  OTIMIZAR AGORA", 18, TXT, true);
+                  t.setGravity(Gravity.CENTER);
+                  t.setPadding(dp(16), dp(18), dp(16), dp(18));
+                  t.setLetterSpacing(0.05f);
+                  GradientDrawable g = new GradientDrawable(
+                      GradientDrawable.Orientation.LEFT_RIGHT, new int[]{ 0xFFE53950, 0xFFFF7A59 });
+                  g.setCornerRadius(dp(16));
+                  t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), g, rect(0xFFFFFFFF, 16)));
+                  t.setOnClickListener(v -> optimizeAll());
+                  pressable(t);
+                  root.addView(t, lp(MATCH, WRAP, 14));
+              }
+
+              void buildSearch() {
+                  search = new EditText(this);
+                  search.setHint("🔎  Buscar otimização...");
+                  search.setHintTextColor(SUB);
+                  search.setTextColor(TXT);
+                  search.setTextSize(14);
+                  search.setSingleLine(true);
+                  search.setPadding(dp(16), dp(12), dp(16), dp(12));
+                  GradientDrawable bg = rect(CARD, 14);
+                  bg.setStroke(dp(1), LINE);
+                  search.setBackground(bg);
+                  search.addTextChangedListener(new TextWatcher() {
+                      @Override
+                      public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+
+                      @Override
+                      public void onTextChanged(CharSequence s, int a, int b, int c) {
+                          query = s.toString();
+                          renderList();
+                      }
+
+                      @Override
+                      public void afterTextChanged(Editable s) { }
+                  });
+                  root.addView(search, lp(MATCH, WRAP, 18));
+              }
+
+              void buildChips() {
+                  HorizontalScrollView hs = new HorizontalScrollView(this);
+                  hs.setHorizontalScrollBarEnabled(false);
+                  chipRow = new LinearLayout(this);
+                  chipRow.setOrientation(LinearLayout.HORIZONTAL);
+                  chipRow.addView(chip("✨ Todos", -1));
+                  for (int i = 0; i < CATS.length; i++) {
+                      chipRow.addView(chip(CATS[i], i));
+                  }
+                  hs.addView(chipRow);
+                  root.addView(hs, lp(MATCH, WRAP, 12));
+                  styleChips();
+              }
+
+              View chip(String label, final int idx) {
+                  TextView t = text(label, 13, SUB, true);
+                  t.setTag(Integer.valueOf(idx));
+                  t.setPadding(dp(14), dp(9), dp(14), dp(9));
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(WRAP, WRAP);
+                  p.rightMargin = dp(8);
+                  t.setLayoutParams(p);
+                  pressable(t);
+                  t.setOnClickListener(v -> {
+                      selCat = idx;
+                      query = "";
+                      if (search.length() > 0) search.setText("");
+                      renderList();
+                      styleChips();
+                  });
+                  return t;
+              }
+
+              void styleChips() {
+                  for (int i = 0; i < chipRow.getChildCount(); i++) {
+                      TextView c = (TextView) chipRow.getChildAt(i);
+                      int idx = ((Integer) c.getTag()).intValue();
+                      boolean sel = idx == selCat;
+                      int base = idx >= 0 ? CAT_COLORS[idx] : ACCENT;
+                      c.setBackground(rect(sel ? base : CARD, 20));
+                      c.setTextColor(sel ? TXT : SUB);
+                  }
+              }
+
+              void renderList() {
+                  listBox.removeAllViews();
+                  String q = query.trim().toLowerCase(Locale.getDefault());
+                  List<Opt> shown = new ArrayList<>();
+                  for (Opt o : opts) {
+                      if (!q.isEmpty()) {
+                          String hay = (o.title + " " + o.desc + " " + CATS[o.cat]).toLowerCase(Locale.getDefault());
+                          if (hay.contains(q)) shown.add(o);
+                      } else if (selCat == -1 || o.cat == selCat) {
+                          shown.add(o);
+                      }
+                  }
+                  if (shown.isEmpty()) {
+                      TextView t = text("Nenhuma opção encontrada 😕", 14, SUB, false);
+                      t.setGravity(Gravity.CENTER);
+                      t.setPadding(0, dp(32), 0, dp(32));
+                      listBox.addView(t, lp(MATCH, WRAP, 0));
+                      return;
+                  }
+                  if (q.isEmpty() && selCat == -1) {
+                      for (int c = 0; c < CATS.length; c++) {
+                          List<Opt> part = new ArrayList<>();
+                          for (Opt o : shown) {
+                              if (o.cat == c) part.add(o);
+                          }
+                          if (part.isEmpty()) continue;
+                          sectionTitle(CATS[c] + "  •  " + part.size(), CAT_COLORS[c]);
+                          addGrid(part);
+                      }
+                  } else {
+                      sectionTitle(shown.size() + (shown.size() == 1 ? " opção" : " opções"), ACCENT);
+                      addGrid(shown);
+                  }
+              }
+
+              void sectionTitle(String s, int color) {
+                  TextView t = text(s, 13, color, true);
+                  t.setLetterSpacing(0.08f);
+                  listBox.addView(t, lp(MATCH, WRAP, 20));
+              }
+
+              void addGrid(List<Opt> items) {
+                  for (int i = 0; i < items.size(); i += 2) {
+                      LinearLayout row = new LinearLayout(this);
+                      row.setOrientation(LinearLayout.HORIZONTAL);
+
+                      LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, MATCH, 1f);
+                      l1.rightMargin = dp(5);
+                      row.addView(card(items.get(i)), l1);
+
+                      LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, MATCH, 1f);
+                      l2.leftMargin = dp(5);
+                      if (i + 1 < items.size()) row.addView(card(items.get(i + 1)), l2);
+                      else row.addView(new View(this), l2);
+
+                      listBox.addView(row, lp(MATCH, WRAP, 10));
+                  }
+              }
+
+              View card(final Opt o) {
+                  int color = CAT_COLORS[o.cat];
+                  LinearLayout c = new LinearLayout(this);
+                  c.setOrientation(LinearLayout.VERTICAL);
+                  c.setPadding(dp(12), dp(12), dp(12), dp(12));
+                  GradientDrawable bg = rect(CARD, 16);
+                  bg.setStroke(dp(1), LINE);
+                  c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), bg, rect(0xFFFFFFFF, 16)));
+
+                  LinearLayout top = new LinearLayout(this);
+                  top.setOrientation(LinearLayout.HORIZONTAL);
+                  top.setGravity(Gravity.CENTER_VERTICAL);
+
+                  TextView ic = text(o.emoji, 20, TXT, false);
+                  ic.setGravity(Gravity.CENTER);
+                  ic.setBackground(rect(withAlpha(color, 0x33), 12));
+                  top.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+                  top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+
+                  int kc = kindColor(o.kind);
+                  TextView tag = text(kindLabel(o.kind), 9, kc, true);
+                  tag.setPadding(dp(6), dp(3), dp(6), dp(3));
+                  tag.setBackground(rect(withAlpha(kc, 0x26), 8));
+                  top.addView(tag);
+                  c.addView(top);
+
+                  TextView t = text(o.title, 14, TXT, true);
+                  t.setPadding(0, dp(10), 0, 0);
+                  c.addView(t);
+
+                  TextView d = text(o.desc, 11, SUB, false);
+                  d.setPadding(0, dp(3), 0, 0);
+                  c.addView(d);
+
+                  c.setOnClickListener(v -> o.run.run());
+                  pressable(c);
+                  return c;
+              }
+
+              String kindLabel(int k) {
+                  switch (k) {
+                      case K_SET: return "↗ AJUSTES";
+                      case K_ADB: return "🔐 ADB";
+                      case K_PERM: return "🔑 PERMISSÃO";
+                      default: return "⚡ AÇÃO";
+                  }
+              }
+
+              int kindColor(int k) {
+                  switch (k) {
+                      case K_SET: return 0xFF3498DB;
+                      case K_ADB: return 0xFFF1C40F;
+                      case K_PERM: return 0xFFE67E22;
+                      default: return GREEN;
+                  }
+              }
+
+              void pressable(View v) {
+                  v.setOnTouchListener((view, e) -> {
+                      int a = e.getActionMasked();
+                      if (a == MotionEvent.ACTION_DOWN) {
+                          view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80).start();
+                      } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                          view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                      }
+                      return false;
+                  });
+              }
+
+              ProgressBar bar() {
+                  ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                  pb.setMax(100);
+                  GradientDrawable track = rect(LINE, 4);
+                  GradientDrawable fill = rect(ACCENT, 4);
+                  ClipDrawable clip = new ClipDrawable(fill, Gravity.LEFT, ClipDrawable.HORIZONTAL);
+                  LayerDrawable ld = new LayerDrawable(new Drawable[]{ track, clip });
+                  ld.setId(0, android.R.id.background);
+                  ld.setId(1, android.R.id.progress);
+                  pb.setProgressDrawable(ld);
+                  return pb;
+              }
+
+              TextView text(String s, int sp, int color, boolean bold) {
+                  TextView t = new TextView(this);
+                  t.setText(s);
+                  t.setTextSize(sp);
+                  t.setTextColor(color);
+                  if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+                  return t;
+              }
+
+              GradientDrawable rect(int color, int radiusDp) {
+                  GradientDrawable g = new GradientDrawable();
+                  g.setColor(color);
+                  g.setCornerRadius(dp(radiusDp));
+                  return g;
+              }
+
+              int withAlpha(int color, int alpha) {
+                  return (color & 0x00FFFFFF) | (alpha << 24);
+              }
+
+              LinearLayout.LayoutParams lp(int w, int h, int topDp) {
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+                  p.topMargin = dp(topDp);
+                  return p;
+              }
+
+              int dp(int v) {
+                  return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+              }
+
+              void toast(String s) {
+                  Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+              }
+
+              void dialog(String title, String msg) {
+                  new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                      .setTitle(title).setMessage(msg).setPositiveButton("OK", null).show();
+              }
+
+              // ---------------- status ----------------
+
+              void updateStatus() {
+                  ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                  ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                  am.getMemoryInfo(mi);
+                  long used = mi.totalMem - mi.availMem;
+                  int p = (int) (used * 100 / mi.totalMem);
+                  tvRam.setText("RAM: " + Cleaner.fmt(used) + " / " + Cleaner.fmt(mi.totalMem) + "  (" + p + "%)");
+                  pbRam.setProgress(p);
+
+                  StatFs sf = new StatFs(Environment.getDataDirectory().getPath());
+                  long tot = sf.getTotalBytes();
+                  long usedS = tot - sf.getAvailableBytes();
+                  int ps = (int) (usedS * 100 / tot);
+                  tvStorage.setText("Armazenamento: " + Cleaner.fmt(usedS) + " / " + Cleaner.fmt(tot) + "  (" + ps + "%)");
+                  pbStorage.setProgress(ps);
+
+                  int score = 100 - (int) (p * 0.45) - (int) (Math.max(0, ps - 50) * 0.5);
+                  score = Math.max(5, Math.min(100, score));
+                  tvScore.setText(String.valueOf(score));
+                  tvScore.setTextColor(score >= 75 ? GREEN : (score >= 50 ? 0xFFF1C40F : RED));
+
+                  boolean adb = hasSecure();
+                  boolean sys = canWriteSys();
+                  styleChipState(tvPermAdb, "🔐 ADB", adb);
+                  styleChipState(tvPermSys, "🔑 Ajustes", sys);
+              }
+
+              void styleChipState(TextView t, String label, boolean ok) {
+                  int c = ok ? GREEN : RED;
+                  t.setText(label + (ok ? "  ✅" : "  ❌"));
+                  t.setTextColor(c);
+                  t.setBackground(rect(withAlpha(c, 0x22), 12));
+              }
+
+              // ---------------- permissões e escrita de ajustes ----------------
+
+              boolean hasSecure() {
+                  return checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
+                      == android.content.pm.PackageManager.PERMISSION_GRANTED;
+              }
+
+              boolean canWriteSys() {
+                  return Settings.System.canWrite(this);
+              }
+
+              boolean putGlobalInt(String key, int v) {
+                  try {
+                      ContentResolver cr = getContentResolver();
+                      Settings.Global.putInt(cr, key, v);
+                      return Settings.Global.getInt(cr, key, Integer.MIN_VALUE) == v;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              boolean putGlobalFloat(String key, float v) {
+                  try {
+                      ContentResolver cr = getContentResolver();
+                      Settings.Global.putFloat(cr, key, v);
+                      return Math.abs(Settings.Global.getFloat(cr, key, -1f) - v) < 0.001f;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              boolean putGlobalString(String key, String v) {
+                  try {
+                      ContentResolver cr = getContentResolver();
+                      Settings.Global.putString(cr, key, v);
+                      return v.equals(Settings.Global.getString(cr, key));
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              boolean putSecureInt(String key, int v) {
+                  try {
+                      ContentResolver cr = getContentResolver();
+                      Settings.Secure.putInt(cr, key, v);
+                      return Settings.Secure.getInt(cr, key, Integer.MIN_VALUE) == v;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              boolean putSystemInt(String key, int v) {
+                  try {
+                      ContentResolver cr = getContentResolver();
+                      Settings.System.putInt(cr, key, v);
+                      return Settings.System.getInt(cr, key, Integer.MIN_VALUE) == v;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              void gi(String key, int v, String okMsg) {
+                  if (putGlobalInt(key, v)) toast(okMsg);
+                  else showAdbDialog();
+              }
+
+              void si(String key, int v, String okMsg) {
+                  if (putSecureInt(key, v)) toast(okMsg);
+                  else showAdbDialog();
+              }
+
+              void sysAction(String key, int v, String okMsg) {
+                  if (!canWriteSys()) {
+                      askWriteSettings();
+                      return;
+                  }
+                  toast(putSystemInt(key, v) ? okMsg : "Não foi possível alterar");
+              }
+
+              boolean setBrightness(int pct) {
+                  if (!canWriteSys()) return false;
+                  try {
+                      ContentResolver cr = getContentResolver();
+                      Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                          Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                      int v = Math.max(1, Math.min(255, pct * 255 / 100));
+                      Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, v);
+                      return true;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              void brightnessAction(int pct) {
+                  if (!canWriteSys()) {
+                      askWriteSettings();
+                      return;
+                  }
+                  toast(setBrightness(pct) ? "Brilho em " + pct + "%" : "Não foi possível alterar");
+              }
+
+              boolean setAnimQuiet(float v) {
+                  boolean a = putGlobalFloat(Settings.Global.WINDOW_ANIMATION_SCALE, v);
+                  boolean b = putGlobalFloat(Settings.Global.TRANSITION_ANIMATION_SCALE, v);
+                  boolean c = putGlobalFloat(Settings.Global.ANIMATOR_DURATION_SCALE, v);
+                  return a && b && c;
+              }
+
+              void setAnim(float v) {
+                  if (setAnimQuiet(v)) toast("Animações em " + v + "x");
+                  else showAdbDialog();
+              }
+
+              void setPowerSave(boolean on) {
+                  if (putGlobalInt("low_power", on ? 1 : 0)) {
+                      toast(on ? "Economia de bateria ligada" : "Economia de bateria desligada");
+                  } else {
+                      showAdbDialog();
+                  }
+              }
+
+              void setScans(boolean on) {
+                  int v = on ? 1 : 0;
+                  boolean a = putGlobalInt("wifi_scan_always_enabled", v);
+                  boolean b = putGlobalInt("ble_scan_always_enabled", v);
+                  if (a || b) toast(on ? "Buscas em segundo plano reativadas" : "Buscas em segundo plano desligadas");
+                  else showAdbDialog();
+              }
+
+              void setDns(String host, String name) {
+                  boolean a = putGlobalString("private_dns_specifier", host);
+                  boolean b = putGlobalString("private_dns_mode", "hostname");
+                  if (a && b) toast("DNS " + name + " ativado");
+                  else showAdbDialog();
+              }
+
+              void dnsAuto() {
+                  if (putGlobalString("private_dns_mode", "opportunistic")) toast("DNS automático");
+                  else showAdbDialog();
+              }
+
+              void restoreFeedback() {
+                  if (!canWriteSys()) {
+                      askWriteSettings();
+                      return;
+                  }
+                  boolean a = putSystemInt(Settings.System.HAPTIC_FEEDBACK_ENABLED, 1);
+                  boolean b = putSystemInt(Settings.System.SOUND_EFFECTS_ENABLED, 1);
+                  toast(a && b ? "Vibração e sons reativados" : "Não foi possível alterar");
+              }
+
+              void showAdbDialog() {
+                  final String cmd = "adb shell pm grant " + getPackageName() + " android.permission.WRITE_SECURE_SETTINGS";
+                  new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                      .setTitle("Permissão necessária 🔐")
+                      .setMessage("Esta opção precisa de uma permissão especial do Android (só precisa fazer UMA vez).\n\n"
+                          + "No computador, com a Depuração USB ligada, rode:\n\n" + cmd
+                          + "\n\nDepois volte ao Shiro e repita a opção.\n\n"
+                          + "Sem computador? Use um app de ADB local/sem fio para rodar o mesmo comando.")
+                      .setPositiveButton("Copiar comando", (d, w) -> copyText(cmd))
+                      .setNeutralButton("Opções do dev", (d, w) -> openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                      .setNegativeButton("Fechar", null)
+                      .show();
+              }
+
+              void copyText(String s) {
+                  ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                  cm.setPrimaryClip(ClipData.newPlainText("shiro", s));
+                  toast("Copiado");
+              }
+
+              void askWriteSettings() {
+                  new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                      .setTitle("Permissão necessária 🔑")
+                      .setMessage("Para mudar brilho, tempo de tela, vibração e sons, o Android exige a permissão "
+                          + "\"Modificar ajustes do sistema\".\n\nToque em Permitir e ative a chave para o Shiro.")
+                      .setPositiveButton("Permitir", (d, w) -> {
+                          Intent i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName()));
+                          if (!tryStart(i)) toast("Não foi possível abrir");
+                      })
+                      .setNegativeButton("Cancelar", null)
+                      .show();
+              }
+
+              void showPermStatus() {
+                  final String cmd = "adb shell pm grant " + getPackageName() + " android.permission.WRITE_SECURE_SETTINGS";
+                  new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                      .setTitle("Status das permissões")
+                      .setMessage("🔐 Permissão ADB: " + (hasSecure() ? "ATIVA ✅" : "não ativa ❌")
+                          + "\n🔑 Modificar ajustes do sistema: " + (canWriteSys() ? "ATIVA ✅" : "não ativa ❌")
+                          + "\n\nSem a permissão ADB não dá para mudar: animações, toque longo, DNS, economia de bateria e buscas em segundo plano."
+                          + "\n\nSem a permissão de ajustes não dá para mudar: brilho, tempo de tela, vibração e sons."
+                          + "\n\nTudo com selo ⚡ AÇÃO ou ↗ AJUSTES funciona sem nenhuma permissão extra."
+                          + "\n\nComando ADB:\n" + cmd)
+                      .setPositiveButton("Copiar comando", (d, w) -> copyText(cmd))
+                      .setNeutralButton("Permitir ajustes", (d, w) -> {
+                          if (canWriteSys()) toast("Já está ativa ✅");
+                          else askWriteSettings();
+                      })
+                      .setNegativeButton("Fechar", null)
+                      .show();
+              }
+
+              // ---------------- abrir telas do sistema ----------------
+
+              boolean tryStart(Intent i) {
+                  try {
+                      startActivity(i);
+                      return true;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              void openSettings(String... actions) {
+                  for (String a : actions) {
+                      if (tryStart(new Intent(a))) return;
+                  }
+                  if (tryStart(new Intent(Settings.ACTION_SETTINGS))) toast("Opção indisponível neste aparelho — abri os Ajustes");
+                  else toast("Não foi possível abrir");
+              }
+
+              void openRunning() {
+                  Intent i = new Intent();
+                  i.setClassName("com.android.settings", "com.android.settings.Settings$DevRunningServicesActivity");
+                  if (!tryStart(i)) openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+              }
+
+              void openPlayStore() {
+                  Intent li = getPackageManager().getLaunchIntentForPackage("com.android.vending");
+                  if (li == null || !tryStart(li)) toast("Play Store não encontrada");
+              }
+
+              void openWallpaper() {
+                  Intent w = Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "Papel de parede");
+                  if (!tryStart(w)) toast("Não foi possível abrir");
+              }
+
+              // ---------------- rotinas (Turbo) ----------------
+
+              void step(StringBuilder sb, String name, boolean ok) {
+                  sb.append(ok ? "✅ " : "❌ ").append(name).append("\n");
+              }
+
+              void finishRoutine(final String title, final StringBuilder sb, final long ramBefore, final String footer) {
+                  if (ramBefore < 0) {
+                      endRoutine(title, sb, footer);
+                      return;
+                  }
+                  toast("Aplicando...");
+                  handler.postDelayed(() -> {
+                      long freed = Math.max(0, Cleaner.availRam(this) - ramBefore);
+                      sb.append("💨 RAM liberada: ").append(Cleaner.fmt(freed)).append("\n");
+                      endRoutine(title, sb, footer);
+                  }, 1500);
+              }
+
+              void endRoutine(String title, StringBuilder sb, String footer) {
+                  if (sb.indexOf("❌") >= 0) {
+                      sb.append("\n❌ = precisa de permissão (veja os selos 🔐 ADB e 🔑 Ajustes no topo).\n");
+                  }
+                  sb.append(footer);
+                  updateStatus();
+                  dialog(title, sb.toString().trim());
+              }
+
+              void clearClipboard() {
+                  try {
+                      ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                      if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
+                      else cm.setPrimaryClip(ClipData.newPlainText("", ""));
+                  } catch (Exception ignored) { }
+              }
+
+              void optimizeAll() {
+                  StringBuilder sb = new StringBuilder();
+                  long before = Cleaner.availRam(this);
+                  int n = Cleaner.killBackground(this);
+                  sb.append("✅ Apps em segundo plano verificados: ").append(n).append("\n");
+                  sb.append("✅ Temporários removidos: ").append(Cleaner.fmt(Cleaner.clearTemp(this))).append("\n");
+                  clearClipboard();
+                  sb.append("✅ Área de transferência limpa\n");
+                  finishRoutine("Shiro otimizou! ✅", sb, before,
+                      "\nPara ficar ainda mais liso, use também as opções de Fluidez.");
+              }
+
+              void turboMode() {
+                  StringBuilder sb = new StringBuilder();
+                  long before = Cleaner.availRam(this);
+                  sb.append("✅ Apps em segundo plano verificados: ").append(Cleaner.killBackground(this)).append("\n");
+                  sb.append("✅ Temporários removidos: ").append(Cleaner.fmt(Cleaner.clearTemp(this))).append("\n");
+                  clearClipboard();
+                  step(sb, "Animações 0.5x", setAnimQuiet(0.5f));
+                  step(sb, "Toque longo rápido (250 ms)", putSecureInt("long_press_timeout", 250));
+                  finishRoutine("Modo Turbo 🚀", sb, before, "");
+              }
+
+              void gameMode() {
+                  StringBuilder sb = new StringBuilder();
+                  long before = Cleaner.availRam(this);
+                  sb.append("✅ Apps em segundo plano verificados: ").append(Cleaner.killBackground(this)).append("\n");
+                  sb.append("✅ Temporários removidos: ").append(Cleaner.fmt(Cleaner.clearTemp(this))).append("\n");
+                  step(sb, "Animações 0.5x", setAnimQuiet(0.5f));
+                  if (canWriteSys()) {
+                      step(sb, "Sem vibração ao tocar", putSystemInt(Settings.System.HAPTIC_FEEDBACK_ENABLED, 0));
+                  } else {
+                      step(sb, "Sem vibração ao tocar (permita os ajustes)", false);
+                  }
+                  finishRoutine("Modo Jogo 🎮", sb, before, "\n💡 Dica: ative o Não perturbe para não ser interrompido.");
+              }
+
+              void saverMode() {
+                  StringBuilder sb = new StringBuilder();
+                  long before = Cleaner.availRam(this);
+                  sb.append("✅ Apps em segundo plano verificados: ").append(Cleaner.killBackground(this)).append("\n");
+                  step(sb, "Economia de bateria ligada", putGlobalInt("low_power", 1));
+                  step(sb, "Animações OFF", setAnimQuiet(0f));
+                  if (canWriteSys()) {
+                      step(sb, "Brilho 20%", setBrightness(20));
+                      step(sb, "Tela apaga em 15s", putSystemInt(Settings.System.SCREEN_OFF_TIMEOUT, 15000));
+                  } else {
+                      step(sb, "Brilho e tempo de tela (permita os ajustes)", false);
+                  }
+                  finishRoutine("Economia máxima 🔋", sb, before, "");
+              }
+
+              void normalMode() {
+                  StringBuilder sb = new StringBuilder();
+                  step(sb, "Animações 1x", setAnimQuiet(1f));
+                  step(sb, "Toque longo 400 ms", putSecureInt("long_press_timeout", 400));
+                  step(sb, "Economia de bateria desligada", putGlobalInt("low_power", 0));
+                  if (canWriteSys()) {
+                      step(sb, "Brilho automático",
+                          putSystemInt(Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC));
+                      boolean h = putSystemInt(Settings.System.HAPTIC_FEEDBACK_ENABLED, 1);
+                      boolean s = putSystemInt(Settings.System.SOUND_EFFECTS_ENABLED, 1);
+                      step(sb, "Vibração e sons de toque", h && s);
+                      step(sb, "Tela apaga em 1 min", putSystemInt(Settings.System.SCREEN_OFF_TIMEOUT, 60000));
+                  }
+                  finishRoutine("Modo normal ↩️", sb, -1, "");
+              }
+
+              void ramOnly() {
+                  StringBuilder sb = new StringBuilder();
+                  long before = Cleaner.availRam(this);
+                  sb.append("✅ Apps em segundo plano verificados: ").append(Cleaner.killBackground(this)).append("\n");
+                  finishRoutine("Limpar RAM 💨", sb, before, "\nObs.: o Android pode reabrir alguns apps sozinho.");
+              }
+
+              void tempOnly() {
+                  long f = Cleaner.clearTemp(this);
+                  updateStatus();
+                  dialog("Temporários 🗑️", "Removido: " + Cleaner.fmt(f));
+              }
+
+              void showApps() {
+                  int user = 0;
+                  int sys = 0;
+                  for (ApplicationInfo ai : getPackageManager().getInstalledApplications(0)) {
+                      if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) sys++;
+                      else user++;
+                  }
+                  dialog("Apps instalados 📦",
+                      "Apps seus: " + user + "\nApps do sistema: " + sys
+                      + "\n\nQuanto mais apps instalados que você não usa, mais RAM e armazenamento eles consomem. "
+                      + "Desinstale ou desative o que não precisa em Gerenciar apps.");
+              }
+
+              // ---------------- limpeza automática ----------------
+
+              void scheduleAuto(int minutes) {
+                  JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                  JobInfo info = new JobInfo.Builder(JOB_AUTO, new ComponentName(this, AutoCleanJob.class))
+                      .setPeriodic(minutes * 60L * 1000L)
+                      .build();
+                  int r = js.schedule(info);
+                  if (r == JobScheduler.RESULT_SUCCESS) {
+                      toast("Auto-limpeza a cada " + minutes + " min ligada");
+                  } else {
+                      toast("Não foi possível agendar");
+                  }
+              }
+
+              void cancelAuto() {
+                  JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                  js.cancel(JOB_AUTO);
+                  toast("Auto-limpeza desligada");
+              }
+
+              // ---------------- diagnóstico e testes ----------------
+
+              void showInfo() {
+                  Intent bat = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                  String batTxt = "-";
+                  if (bat != null) {
+                      int lvl = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                      int temp = bat.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
+                      batTxt = lvl + "%  |  " + (temp / 10.0) + " °C";
+                  }
+                  ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                  ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                  am.getMemoryInfo(mi);
+                  StatFs sf = new StatFs(Environment.getDataDirectory().getPath());
+                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                  JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                  float hz = getWindowManager().getDefaultDisplay().getRefreshRate();
+                  dialog("Informações do aparelho 📊",
+                      "Modelo: " + Build.MANUFACTURER + " " + Build.MODEL
+                      + "\nAndroid: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
+                      + "\nNúcleos de CPU: " + Runtime.getRuntime().availableProcessors()
+                      + "\nTela: " + Math.round(hz) + " Hz"
+                      + "\nRAM total: " + Cleaner.fmt(mi.totalMem)
+                      + "\nRAM livre: " + Cleaner.fmt(mi.availMem)
+                      + "\nArmazenamento livre: " + Cleaner.fmt(sf.getAvailableBytes()) + " de " + Cleaner.fmt(sf.getTotalBytes())
+                      + "\nBateria: " + batTxt
+                      + "\nEconomia de bateria: " + (pm.isPowerSaveMode() ? "ligada" : "desligada")
+                      + "\nAuto-limpeza: " + (js.getPendingJob(JOB_AUTO) != null ? "ligada" : "desligada"));
+              }
+
+              void testCpu() {
+                  toast("Testando CPU (~2 s)...");
+                  new Thread(() -> {
+                      long end = System.nanoTime() + 1_500_000_000L;
+                      long loops = 0;
+                      double x = 0;
+                      while (System.nanoTime() < end) {
+                          for (int i = 1; i < 2000; i++) {
+                              x += Math.sqrt(i) * Math.sin(i);
+                          }
+                          loops++;
+                      }
+                      sink = x;
+                      final long score = loops / 10;
+                      runOnUiThread(() -> dialog("Teste de CPU 🔢",
+                          "Pontuação: " + score + "\n(maior = melhor)\n\nNúcleos: " + Runtime.getRuntime().availableProcessors()
+                          + "\n\nFaça o teste antes e depois de otimizar e compare."));
+                  }).start();
+              }
+
+              void testStorage() {
+                  toast("Testando armazenamento (alguns segundos)...");
+                  new Thread(() -> {
+                      String res;
+                      File f = new File(getCacheDir(), "shiro_test.bin");
+                      try {
+                          byte[] buf = new byte[1024 * 1024];
+                          new Random(1).nextBytes(buf);
+                          int mb = 32;
+                          long t0 = System.nanoTime();
+                          try (FileOutputStream fos = new FileOutputStream(f)) {
+                              for (int i = 0; i < mb; i++) fos.write(buf);
+                              fos.getFD().sync();
+                          }
+                          double w = mb / ((System.nanoTime() - t0) / 1e9);
+                          long t1 = System.nanoTime();
+                          try (FileInputStream fis = new FileInputStream(f)) {
+                              while (fis.read(buf) != -1) { }
+                          }
+                          double r = mb / ((System.nanoTime() - t1) / 1e9);
+                          res = String.format(Locale.getDefault(),
+                              "Escrita: %.0f MB/s\nLeitura: %.0f MB/s\n\n(a leitura pode vir do cache do sistema)", w, r);
+                      } catch (Exception e) {
+                          res = "Falhou: " + e.getMessage();
+                      }
+                      f.delete();
+                      final String msg = res;
+                      runOnUiThread(() -> dialog("Teste de armazenamento 💽", msg));
+                  }).start();
+              }
+
+              void testFps() {
+                  final AlertDialog dlg = new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                      .setTitle("Medindo fluidez...")
+                      .setView(new ProgressBar(this))
+                      .setCancelable(false)
+                      .create();
+                  dlg.show();
+                  final long[] st = new long[2];
+                  final int[] n = new int[2];
+                  Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
+                      @Override
+                      public void doFrame(long t) {
+                          if (st[0] == 0) {
+                              st[0] = t;
+                          } else {
+                              n[0]++;
+                              if (t - st[1] > 25_000_000L) n[1]++;
+                          }
+                          st[1] = t;
+                          if (t - st[0] < 3_000_000_000L) {
+                              Choreographer.getInstance().postFrameCallback(this);
+                          } else {
+                              dlg.dismiss();
+                              double sec = (t - st[0]) / 1e9;
+                              double fps = n[0] / sec;
+                              String verdict = fps >= 55 ? "Fluido ✅" : (fps >= 40 ? "Razoável ⚠️" : "Travando ❌");
+                              dialog("Teste de fluidez 🎞️",
+                                  String.format(Locale.getDefault(), "FPS médio: %.0f\nFrames lentos (>25 ms): %d de %d\n\nResultado: %s",
+                                      fps, n[1], n[0], verdict));
+                          }
+                      }
+                  });
+              }
+
+              // ---------------- textos ----------------
+
+              void showDevGuide() {
+                  dialog("Guia de ajustes dev 📖",
+                      "Em Opções do desenvolvedor:\n\n"
+                      + "• Escala de animação da janela, de transição e de duração → 0.5x ou desativada\n\n"
+                      + "• Limitar processos em segundo plano → No máximo 3 (ou 2) processos\n\n"
+                      + "• Forçar renderização GPU → ligar (pode ajudar em apps antigos)\n\n"
+                      + "• Desativar sobreposições de hardware → ligue só se notar travadas nos gráficos\n\n"
+                      + "• Não manter atividades → deixe DESLIGADO\n\n"
+                      + "Os nomes mudam conforme a marca. Para abrir esse menu, toque 7 vezes em \"Número da versão\" em Sobre o telefone.");
+              }
+
+              void showTips() {
+                  dialog("Dicas anti-lag 💡",
+                      "1. Deixe pelo menos 15% do armazenamento livre.\n\n"
+                      + "2. Reduza as animações para 0.5x ou OFF.\n\n"
+                      + "3. Desinstale ou desative apps que você não usa.\n\n"
+                      + "4. Troque papel de parede animado e widgets pesados por versões estáticas.\n\n"
+                      + "5. Mantenha o sistema e os apps atualizados.\n\n"
+                      + "6. Reinicie o aparelho 1 vez por semana.\n\n"
+                      + "7. Evite usar o celular quente (jogando enquanto carrega, por exemplo).\n\n"
+                      + "8. Use a economia de bateria quando o lag vier com bateria baixa.\n\n"
+                      + "9. Desligue Bluetooth, NFC e localização quando não precisar.\n\n"
+                      + "10. Prefira apps \"Lite\" em aparelhos com pouca RAM.\n\n"
+                      + "11. Limite notificações de apps que você quase não abre.\n\n"
+                      + "12. Se nada ajudar, faça backup e restaure o aparelho de fábrica.");
+              }
+
+              void showAbout() {
+                  dialog("Sobre o Shiro ℹ️",
+                      "Shiro - otimizador v2.0\n\n"
+                      + "O Shiro limpa a RAM, apaga temporários e aplica ajustes reais do Android (animações, DNS, toque, brilho e mais). "
+                      + "Algumas opções exigem permissões especiais (selos 🔐 e 🔑).\n\n"
+                      + "O Android não deixa um app limpar o cache de outros apps sem permissão do sistema, por isso o Shiro também abre os atalhos certos nos Ajustes.\n\n"
+                      + "Nenhum app consegue prometer melhora de 100%: o ganho depende do aparelho.");
+              }
+          }
+          EOF
+
+      - name: Compilar APK
+        working-directory: shiro-app
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Renomear APK
+        run: cp shiro-app/app/build/outputs/apk/debug/app-debug.apk Shiro-otimizador.apk
+
+      - name: Salvar APK (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shiro-otimizador
+          path: Shiro-otimizador.apk
+
+      - name: Publicar em Releases (link de download)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: shiro-v${{ github.run_number }}
+          name: Shiro - otimizador v${{ github.run_number }}
+          files: Shiro-otimizador.apk
